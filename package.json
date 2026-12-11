@@ -1,0 +1,12 @@
+{
+  "name": "amer-karim-electricity-cost",
+  "version": "1.0.0",
+  "private": true,
+  "description": "What an appliance costs to run: kWh, monthly bill, several appliances at once, and the fuse it needs, by Amer Karim",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "author": "Amer Karim"
+}
