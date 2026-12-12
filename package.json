@@ -1,12 +1,10 @@
 {
   "name": "amer-karim-electricity-cost",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "What an appliance costs to run: kWh, monthly bill, several appliances at once, and the fuse it needs, by Amer Karim",
+  "description": "Electricity cost by Amer Karim: units from watts and hours, what they cost at the tariff, a month of an appliance, several appliances ranked, and what a more efficient one saves",
   "type": "commonjs",
-  "scripts": {
-    "test": "node --test"
-  },
+  "scripts": { "test": "node --test" },
   "license": "MIT",
   "author": "Amer Karim"
 }

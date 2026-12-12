@@ -1,56 +1,98 @@
-(function (root, factory) {
-  var api = factory();
-  if (typeof module === 'object' && module.exports) module.exports = api;
-  root.PowerLib = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
-  function fin(x) { return typeof x === 'number' && isFinite(x); }
+// Amer Karim Electricity Cost - what an appliance uses in units and what those units cost (no DOM)
+(function (root) {
+  'use strict';
 
-  // Energy used by an appliance: power in watts, time in hours.
-  function energy(powerW, hours) {
-    if (!fin(powerW) || powerW < 0) return { ok: false, reason: 'The power must be zero or more watts.' };
-    if (!fin(hours) || hours < 0) return { ok: false, reason: 'The time must be zero or more hours.' };
-    var kwh = powerW * hours / 1000;
-    return { ok: true, kwh: kwh, joules: powerW * hours * 3600, wh: powerW * hours };
+  var JOULES_PER_KWH = 3600000;
+
+  function num(v, name) {
+    var n = Number(v);
+    if (!isFinite(n)) throw new Error(name + ' لازم يكون رقم');
+    return n;
   }
 
-  function cost(powerW, hoursPerDay, days, pricePerKwh) {
-    var e = energy(powerW, hoursPerDay * days);
-    if (!e.ok) return e;
-    if (!fin(pricePerKwh) || pricePerKwh < 0) return { ok: false, reason: 'The price per kWh must be zero or more.' };
-    if (!fin(days) || days < 0) return { ok: false, reason: 'The number of days must be zero or more.' };
+  function positive(v, name) {
+    var n = num(v, name);
+    if (n <= 0) throw new Error(name + ' لازم يكون أكبر من صفر');
+    return n;
+  }
+
+  // One kilowatt hour is the energy of a thousand watts for an hour.
+  function kwh(powerWatts, hours) {
+    return positive(powerWatts, 'القدرة') / 1000 * positive(hours, 'عدد الساعات');
+  }
+
+  function joulesToKwh(joules) {
+    return num(joules, 'الطاقة بالجول') / JOULES_PER_KWH;
+  }
+
+  function kwhToJoules(units) {
+    return num(units, 'عدد الوحدات') * JOULES_PER_KWH;
+  }
+
+  // What those units cost at the tariff, which is the price of one kilowatt hour.
+  function costOf(powerWatts, hours, tariff) {
+    return kwh(powerWatts, hours) * num(tariff, 'سعر الوحدة');
+  }
+
+  // The same appliance used every day for a month.
+  function monthly(powerWatts, hoursPerDay, days, tariff) {
+    var units = kwh(powerWatts, positive(hoursPerDay, 'ساعات الاستخدام في اليوم') * positive(days, 'عدد الأيام'));
     return {
-      ok: true, kwh: e.kwh, perDay: energy(powerW, hoursPerDay).kwh, cost: e.kwh * pricePerKwh,
-      costPerDay: energy(powerW, hoursPerDay).kwh * pricePerKwh, joules: e.joules,
-      pricePerKwh: pricePerKwh, days: days, hoursPerDay: hoursPerDay, powerW: powerW
+      units: units,
+      cost: units * num(tariff, 'سعر الوحدة'),
+      hours: positive(hoursPerDay, 'ساعات الاستخدام في اليوم') * positive(days, 'عدد الأيام')
     };
   }
 
-  // Add up several appliances at once.
-  function total(list, pricePerKwh, days) {
-    if (!fin(pricePerKwh) || pricePerKwh < 0) return { ok: false, reason: 'The price per kWh must be zero or more.' };
-    if (!fin(days) || days <= 0) return { ok: false, reason: 'The number of days must be more than zero.' };
-    var rows = [], sumKwh = 0, i;
-    for (i = 0; i < list.length; i++) {
-      var item = list[i];
-      if (!fin(item.powerW) || item.powerW < 0) return { ok: false, reason: 'Appliance ' + (i + 1) + ': the power must be zero or more watts.' };
-      if (!fin(item.hoursPerDay) || item.hoursPerDay < 0) return { ok: false, reason: 'Appliance ' + (i + 1) + ': the hours per day must be zero or more.' };
-      var e = energy(item.powerW, item.hoursPerDay * days);
-      sumKwh += e.kwh;
-      rows.push({ name: item.name || ('Appliance ' + (i + 1)), powerW: item.powerW, hoursPerDay: item.hoursPerDay, kwh: e.kwh, cost: e.kwh * pricePerKwh });
-    }
-    return { ok: true, rows: rows, kwh: sumKwh, cost: sumKwh * pricePerKwh, days: days, pricePerKwh: pricePerKwh, count: rows.length };
+  // Several appliances in one month, biggest first, which is the order a question asks for.
+  function compare(appliances, days, tariff) {
+    if (!Array.isArray(appliances) || appliances.length === 0) throw new Error('اكتب الأجهزة');
+    var d = positive(days, 'عدد الأيام');
+    var t = num(tariff, 'سعر الوحدة');
+    var rows = appliances.map(function (item, i) {
+      if (!item || typeof item !== 'object') throw new Error('الجهاز ' + (i + 1) + ' مش مكتوب صح');
+      var month = monthly(item.powerWatts, item.hoursPerDay, d, t);
+      return {
+        name: item.name || ('جهاز ' + (i + 1)),
+        powerWatts: Number(item.powerWatts),
+        units: month.units,
+        cost: month.cost
+      };
+    });
+    rows.sort(function (x, y) { return y.cost - x.cost; });
+    return {
+      days: d,
+      tariff: t,
+      totalUnits: rows.reduce(function (sum, r) { return sum + r.units; }, 0),
+      totalCost: rows.reduce(function (sum, r) { return sum + r.cost; }, 0),
+      rows: rows
+    };
   }
 
-  // Which fuse or breaker a device needs, from its power at a given mains voltage.
-  function current(powerW, volts) {
-    if (!fin(powerW) || powerW < 0) return { ok: false, reason: 'The power must be zero or more watts.' };
-    if (!fin(volts) || volts <= 0) return { ok: false, reason: 'The voltage must be more than zero.' };
-    var amps = powerW / volts;
-    var sizes = [1, 2, 3, 5, 6, 10, 13, 16, 20, 25, 32];
-    var pick = null, i;
-    for (i = 0; i < sizes.length; i++) if (sizes[i] >= amps) { pick = sizes[i]; break; }
-    return { ok: true, amps: amps, fuse: pick, resistance: volts * volts / powerW };
+  // What a more efficient appliance saves over the same month.
+  function savings(oldWatts, newWatts, hoursPerDay, days, tariff) {
+    var before = monthly(oldWatts, hoursPerDay, days, tariff);
+    var after = monthly(newWatts, hoursPerDay, days, tariff);
+    if (after.units > before.units) throw new Error('الجهاز الجديد مش بيوفّر: بيستهلك أكتر');
+    return {
+      unitsSaved: before.units - after.units,
+      costSaved: before.cost - after.cost,
+      before: before,
+      after: after
+    };
   }
 
-  return { energy: energy, cost: cost, total: total, current: current };
-});
+  var api = {
+    JOULES_PER_KWH: JOULES_PER_KWH,
+    kwh: kwh,
+    joulesToKwh: joulesToKwh,
+    kwhToJoules: kwhToJoules,
+    costOf: costOf,
+    monthly: monthly,
+    compare: compare,
+    savings: savings
+  };
+
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  root.ElectricityCost = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

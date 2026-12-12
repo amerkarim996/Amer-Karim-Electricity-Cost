@@ -1,58 +1,45 @@
-# Amer Karim — Electricity Cost
+# Amer Karim - Electricity Cost
 
-What an appliance costs to run: the energy in kWh, the bill over a month, a
-whole home's worth of appliances added up, and the fuse or breaker the device
-needs.
+What an appliance uses and what it costs, as a working page: the units from its power and hours, the bill at
+the tariff, a month of daily use, several appliances ranked by what they cost, and what a more efficient one
+saves.
 
-Live page: <https://amerkarim114-hab.github.io/Amer-Karim-Electricity-Cost/>
+Every number on the page comes from `lib.js`, the same file the test suite runs.
 
-## What it works out
+- Live page: https://amerkarim996.github.io/Amer-Karim-Electricity-Cost/
+- Source: https://github.com/amerkarim996/Amer-Karim-Electricity-Cost
 
-- **One appliance**: energy in one day and over N days, in kWh and in joules,
-  with the cost per day and the cost for the period.
-- **Several appliances**: a table of three appliances with each one's kWh and
-  cost, and the total for the house over the period.
-- **The fuse**: current = P / V, the smallest standard fuse size that holds it
-  (1, 2, 3, 5, 6, 10, 13, 16, 20, 25 or 32 A), and the appliance's resistance.
+## What it does
 
-The arithmetic is the school version: a kilowatt for an hour is one unit, and
-the bill is units times the price per unit.
+- **Units**: a thousand watts for an hour is one kilowatt hour, which is the unit on the bill, with the same
+  energy in joules beside it and the conversion both ways.
+- **The cost**: units times the tariff, and the same tariff used for a whole month of daily use.
+- **A month of several appliances**: each one's units and cost, sorted with the biggest bill first, with the
+  total at the bottom, which is how a question about a household's usage is answered.
+- **Savings**: the same appliance with a lower power, the units and money saved over the month, and a
+  replacement that uses more refused rather than reported as a saving.
+- Refusals: a zero power, a zero number of hours, days or hours per day, a list with no appliances, an
+  appliance that is not written as an object, and text that is not a number.
 
-## What it does not do
+## Run the tests
 
-It does not know your tariff. Some Egyptian tariffs are stepped, and a
-standing charge or a tax is not included, so the number here is the energy cost
-at the price you type, nothing else. It also assumes the appliance draws its
-rated power the whole time it is on.
-
-## Why the numbers can be trusted
-
-`lib.js` holds the maths and is loaded by both the page and the test suite. The
-suite checks a kilowatt for an hour (1 kWh, 3.6 million joules), 60 W for two
-hours (0.12 kWh), a 2 kW heater for 2 hours a day over 30 days at 1.5 per unit
-(60 units, 90), a three-appliance household (160.8 units and 321.6 at 2 per
-unit), the fuse picked for a 2 kW kettle on 230 V (10 A), a 3 kW load (16 A),
-and a load too big for any standard fuse.
-
-## Run it
-
-```sh
-git clone https://github.com/amerkarim114-hab/Amer-Karim-Electricity-Cost.git
-cd Amer-Karim-Electricity-Cost
-node --test        # 9 tests, Node 18 or newer
+```bash
+npm test
 ```
 
-Open `index.html` in a browser for the page. No build step, no network calls.
+Eight groups cover the units, the joules and units agreeing, the cost, a month of use, several appliances
+ranked, the savings, what is refused, and the file defining the global the page calls.
+
+Node 18, 20 and 22 are tested in CI (`.github/workflows/ci.yml`), which also checks that the page still
+loads `lib.js`. One test loads the file in a bare context with no module, because Node takes the
+`module.exports` path and would otherwise hide a broken browser global.
 
 ## Files
 
-- `lib.js` — energy, cost, the household total and the fuse (UMD: `require("./lib.js")` in Node, `PowerLib` in the browser).
-- `index.html` — the page: one appliance, several appliances, the fuse.
-- `test/electricity-cost.test.mjs` — maths tests and page-wiring checks.
-- `.github/workflows/ci.yml` — runs the suite on Node 18, 20 and 22.
+- `lib.js` - the units, the cost, the month, the comparison and the savings, no DOM.
+- `index.html` - the page, Arabic, right to left, calling `lib.js`.
+- `test/cost.test.mjs` - the suite.
 
-## Licence
+## License
 
-MIT. See `LICENSE`.
-
-Built by Amer Karim.
+MIT, Amer Karim.
